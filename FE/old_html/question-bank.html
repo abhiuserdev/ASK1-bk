@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Question Bank</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0a0f1c 0%, #0f172a 50%, #1a1f3d 100%);
+            color: #e2e8f0;
+            line-height: 1.6;
+            min-height: 100vh;
+            padding: 2rem;
+        }
+
+        .floating-orbs {
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            z-index: -1;
+            overflow: hidden;
+            pointer-events: none;
+        }
+
+        .orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.12;
+        }
+
+        .orb-1 {
+            width: 400px;
+            height: 400px;
+            background: #3b82f6;
+            top: -100px;
+            right: -100px;
+        }
+
+        .orb-2 {
+            width: 300px;
+            height: 300px;
+            background: #6366f1;
+            bottom: -50px;
+            left: -50px;
+        }
+
+        .back-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            margin-bottom: 1.5rem;
+            padding: 0.6rem 1.4rem;
+            background: rgba(30, 41, 59, 0.7);
+            color: #94a3b8;
+            text-decoration: none;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            transition: all 0.3s;
+            border: 1px solid rgba(148, 163, 184, 0.1);
+            backdrop-filter: blur(10px);
+        }
+
+        .back-btn:hover {
+            background: rgba(51, 65, 85, 0.8);
+            color: #e2e8f0;
+            transform: translateX(-2px);
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 2rem;
+            font-size: 2.2rem;
+            background: linear-gradient(90deg, #60a5fa, #a78bfa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .top-section {
+            max-width: 700px;
+            margin: 0 auto 1.5rem auto;
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .top-btn {
+            padding: 0.8rem 2rem;
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .ask-mode-btn {
+            background: linear-gradient(135deg, #3b82f6, #6366f1);
+            color: #fff;
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.25);
+        }
+
+        .ask-mode-btn:hover, .ask-mode-btn.active {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(59, 130, 246, 0.4);
+        }
+
+        .add-mode-btn {
+            background: rgba(30, 41, 59, 0.7);
+            color: #94a3b8;
+            border: 1px solid rgba(148, 163, 184, 0.15);
+        }
+
+        .add-mode-btn:hover, .add-mode-btn.active {
+            background: rgba(51, 65, 85, 0.9);
+            color: #e2e8f0;
+            border-color: rgba(148, 163, 184, 0.3);
+        }
+
+        .card {
+            max-width: 700px;
+            margin: 0 auto 2rem auto;
+            background: rgba(30, 41, 59, 0.5);
+            padding: 1.5rem;
+            border-radius: 16px;
+            border: 1px solid rgba(148, 163, 184, 0.1);
+            backdrop-filter: blur(10px);
+            animation: slideDown 0.3s ease;
+        }
+
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .card input, .card textarea {
+            width: 100%;
+            padding: 0.9rem 1.2rem;
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid rgba(148, 163, 184, 0.15);
+            border-radius: 10px;
+            font-size: 1rem;
+            outline: none;
+            transition: all 0.3s;
+            color: #e2e8f0;
+            font-family: inherit;
+            margin-bottom: 0.8rem;
+            resize: vertical;
+        }
+
+        .card input::placeholder, .card textarea::placeholder {
+            color: #64748b;
+        }
+
+        .card input:focus, .card textarea:focus {
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+        }
+
+        .card textarea {
+            min-height: 100px;
+        }
+
+        .card button {
+            padding: 0.9rem 2.5rem;
+            background: linear-gradient(135deg, #3b82f6, #6366f1);
+            color: #fff;
+            border: none;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.25);
+        }
+
+        .card button:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(59, 130, 246, 0.4);
+        }
+
+        .card button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .save-btn {
+            background: linear-gradient(135deg, #10b981, #059669) !important;
+            box-shadow: 0 4px 15px rgba(16, 185, 129, 0.25) !important;
+        }
+
+        .save-btn:hover {
+            box-shadow: 0 6px 20px rgba(16, 185, 129, 0.4) !important;
+        }
+
+        .answer-card .q-label, .form-label {
+            color: #60a5fa;
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 0.4rem;
+            display: block;
+        }
+
+        .answer-card .q-text {
+            color: #f1f5f9;
+            font-size: 1.1rem;
+            margin-bottom: 1rem;
+        }
+
+        .answer-card .a-label {
+            color: #34d399;
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 0.3rem;
+        }
+
+        .answer-card .a-text {
+            color: #cbd5e1;
+            font-size: 1rem;
+            line-height: 1.6;
+            margin-bottom: 1.2rem;
+        }
+
+        .answer-card .a-source {
+            color: #64748b;
+            font-size: 0.8rem;
+            margin-bottom: 1rem;
+        }
+
+        .answer-card .add-bank-btn {
+            padding: 0.7rem 1.5rem;
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: #fff;
+            border: none;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(16, 185, 129, 0.25);
+        }
+
+        .answer-card .add-bank-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(16, 185, 129, 0.4);
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 18px;
+            height: 18px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 0.8s linear infinite;
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .stats-bar {
+            max-width: 700px;
+            margin: 0 auto 1.5rem auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 0.5rem;
+        }
+
+        .stats-bar span {
+            color: #64748b;
+            font-size: 0.9rem;
+        }
+
+        .stats-bar strong {
+            color: #60a5fa;
+        }
+
+        .question-list {
+            max-width: 700px;
+            margin: 0 auto;
+            list-style: none;
+        }
+
+        .question-item {
+            background: rgba(30, 41, 59, 0.6);
+            padding: 1.2rem 1.5rem;
+            margin-bottom: 1rem;
+            border-radius: 14px;
+            border: 1px solid rgba(148, 163, 184, 0.08);
+            backdrop-filter: blur(10px);
+            transition: all 0.3s;
+            animation: slideDown 0.3s ease;
+        }
+
+        .question-item:hover {
+            border-color: rgba(148, 163, 184, 0.2);
+            transform: translateY(-1px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+        }
+
+        .question-text {
+            color: #f1f5f9;
+            font-weight: 500;
+            margin-bottom: 0.4rem;
+            font-size: 1.05rem;
+        }
+
+        .question-text strong {
+            color: #60a5fa;
+        }
+
+        .answer-text {
+            color: #94a3b8;
+            font-style: italic;
+            margin-bottom: 0.7rem;
+            line-height: 1.5;
+        }
+
+        .answer-text strong {
+            color: #a78bfa;
+            font-style: normal;
+        }
+
+        .item-footer {
+            display: flex;
+            justify-content: flex-end;
+        }
+
+        .delete-btn {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            color: #ef4444;
+            cursor: pointer;
+            font-size: 0.9rem;
+            padding: 0.4rem 0.9rem;
+            border-radius: 8px;
+            transition: all 0.3s;
+        }
+
+        .delete-btn:hover {
+            background: rgba(239, 68, 68, 0.25);
+            color: #f87171;
+            transform: scale(1.05);
+        }
+
+        .empty-msg {
+            text-align: center;
+            color: #64748b;
+            margin-top: 3rem;
+            font-size: 1.1rem;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="floating-orbs">
+        <div class="orb orb-1"></div>
+        <div class="orb orb-2"></div>
+    </div>
+
+    <a href="index.html" class="back-btn">&larr; Back</a>
+    <h1>Question Bank</h1>
+
+    <div class="top-section">
+        <button class="top-btn ask-mode-btn active" id="askModeBtn" onclick="switchMode('ask')">Ask AI</button>
+        <button class="top-btn add-mode-btn" id="addModeBtn" onclick="switchMode('add')">+ Add New Item</button>
+    </div>
+
+    <!-- Ask Mode Card -->
+    <div class="card" id="askCard">
+        <input type="text" id="questionInput" placeholder="Ask anything...">
+        <button id="askBtn" onclick="askQuestion()">Ask</button>
+    </div>
+
+    <!-- Add New Item Form Card -->
+    <div class="card hidden" id="addCard">
+        <label class="form-label">Question</label>
+        <input type="text" id="manualQuestion" placeholder="Type your question here...">
+        <label class="form-label">Answer</label>
+        <textarea id="manualAnswer" placeholder="Type the answer here..."></textarea>
+        <button class="save-btn" onclick="saveManualItem()">Save</button>
+    </div>
+
+    <!-- AI Answer Result Card -->
+    <div class="card hidden answer-card" id="answerCard">
+        <div class="q-label">Question</div>
+        <div class="q-text" id="displayQuestion"></div>
+        <div class="a-label">Answer</div>
+        <div class="a-text" id="displayAnswer"></div>
+        <div class="a-source" id="answerSource"></div>
+        <button class="add-bank-btn" onclick="addToBank()">+ Add to Bank</button>
+    </div>
+
+    <div class="stats-bar" id="statsBar" style="display: none;">
+        <span><strong id="qCount">0</strong> questions saved</span>
+    </div>
+
+    <ul class="question-list" id="questionList"></ul>
+    <p class="empty-msg" id="emptyMsg">No questions saved yet. Ask something or add a new item!</p>
+
+    <script>
+        let questionCount = 0;
+        let currentQA = { question: '', answer: '', source: '' };
+        let currentMode = 'ask';
+
+        const knowledgeBase = {
+            'capital of france': 'Paris is the capital and most populous city of France.',
+            'capital of india': 'New Delhi is the capital of India.',
+            'capital of usa': 'Washington, D.C. is the capital of the United States.',
+            'capital of uk': 'London is the capital of the United Kingdom.',
+            'capital of japan': 'Tokyo is the capital of Japan.',
+            'capital of china': 'Beijing is the capital of China.',
+            'capital of germany': 'Berlin is the capital of Germany.',
+            'capital of australia': 'Canberra is the capital of Australia.',
+            'largest planet': 'Jupiter is the largest planet in our solar system.',
+            'smallest planet': 'Mercury is the smallest planet in our solar system.',
+            'highest mountain': 'Mount Everest is the highest mountain on Earth, at 8,849 meters.',
+            'deepest ocean': 'The Pacific Ocean is the deepest ocean, with the Mariana Trench reaching about 11,000 meters.',
+            'speed of light': 'The speed of light in a vacuum is approximately 299,792 kilometers per second (186,282 miles per second).',
+            'who invented telephone': 'Alexander Graham Bell is credited with inventing the first practical telephone in 1876.',
+            'who invented light bulb': 'Thomas Edison developed the first commercially practical incandescent light bulb in 1879.',
+            'who invented computer': 'Charles Babbage is considered the "father of the computer" for designing the first mechanical computer in the 1800s.',
+            'who invented internet': 'The Internet evolved from ARPANET, created by the U.S. Department of Defense in the late 1960s. Tim Berners-Lee invented the World Wide Web in 1989.',
+            'what is photosynthesis': 'Photosynthesis is the process by which plants use sunlight, water, and carbon dioxide to create oxygen and energy in the form of sugar.',
+            'what is dna': 'DNA (Deoxyribonucleic acid) is the molecule that carries genetic instructions for the development, functioning, growth, and reproduction of all known organisms.',
+            'what is gravity': 'Gravity is a fundamental force of nature that causes objects with mass to attract one another. It keeps planets in orbit and gives weight to physical objects.',
+            'what is ai': 'Artificial Intelligence (AI) is the simulation of human intelligence processes by computer systems, including learning, reasoning, and self-correction.',
+            'what is blockchain': 'Blockchain is a decentralized digital ledger that records transactions across many computers so that the record cannot be altered retroactively.',
+            'what is cryptocurrency': 'Cryptocurrency is a digital or virtual currency that uses cryptography for security and operates on decentralized networks based on blockchain technology.',
+            'what is cloud computing': 'Cloud computing is the delivery of computing services—including servers, storage, databases, networking, software—over the Internet.',
+            'what is machine learning': 'Machine Learning is a subset of AI that enables computers to learn and improve from experience without being explicitly programmed.',
+            'what is quantum computing': 'Quantum computing uses quantum-mechanical phenomena like superposition and entanglement to perform computation, potentially solving problems much faster than classical computers.',
+            'who is ceo of tesla': 'Elon Musk is the CEO of Tesla, Inc.',
+            'who is ceo of apple': 'Tim Cook is the CEO of Apple Inc.',
+            'who is ceo of google': 'Sundar Pichai is the CEO of Google and Alphabet Inc.',
+            'who is ceo of microsoft': 'Satya Nadella is the CEO of Microsoft Corporation.',
+            'who painted mona lisa': 'The Mona Lisa was painted by Leonardo da Vinci between 1503 and 1519.',
+            'who wrote hamlet': 'William Shakespeare wrote Hamlet, believed to have been composed between 1599 and 1601.',
+            'distance to moon': 'The average distance from Earth to the Moon is about 384,400 kilometers (238,855 miles).',
+            'distance to sun': 'The average distance from Earth to the Sun is about 149.6 million kilometers (93 million miles), also known as 1 Astronomical Unit (AU).',
+            'how many continents': 'There are 7 continents: Asia, Africa, North America, South America, Antarctica, Europe, and Australia.',
+            'how many oceans': 'There are 5 oceans: Pacific, Atlantic, Indian, Southern (Antarctic), and Arctic.',
+            'what is the tallest building': 'The Burj Khalifa in Dubai is the tallest building in the world, standing at 828 meters (2,717 feet).',
+            'what is the largest country': 'Russia is the largest country in the world by area, covering over 17 million square kilometers.',
+            'what is the most spoken language': 'English is the most spoken language worldwide when combining native and non-native speakers. Mandarin Chinese has the most native speakers.',
+            'what is the boiling point of water': 'The boiling point of water is 100°C (212°F) at sea level under standard atmospheric pressure.',
+            'what is the freezing point of water': 'The freezing point of water is 0°C (32°F) under standard atmospheric pressure.',
+            'who discovered gravity': 'Isaac Newton formulated the law of universal gravitation in 1687, famously inspired by observing a falling apple.',
+            'who discovered penicillin': 'Alexander Fleming discovered penicillin in 1928, the first true antibiotic.',
+            'what is the human body temperature': 'The average normal human body temperature is around 37°C (98.6°F), though it varies slightly from person to person.',
+            'how many bones in human body': 'An adult human body typically has 206 bones. Babies are born with about 270 bones that fuse together as they grow.',
+            'what is the largest organ': 'The skin is the largest organ of the human body.',
+            'what is the powerhouse of cell': 'The mitochondria are often called the powerhouse of the cell because they generate most of the cell\'s supply of adenosine triphosphate (ATP).',
+            'what is the chemical formula of water': 'The chemical formula of water is H₂O, meaning each molecule contains two hydrogen atoms and one oxygen atom.',
+            'what is the chemical formula of glucose': 'The chemical formula of glucose is C₆H₁₂O₆.',
+            'what is the largest mammal': 'The blue whale is the largest mammal and the largest animal ever known to have lived on Earth.',
+            'what is the fastest land animal': 'The cheetah is the fastest land animal, capable of reaching speeds up to 70 mph (112 km/h).',
+            'what is the national bird of india': 'The Indian peafowl, commonly known as the peacock, is the national bird of India.',
+            'what is the national animal of india': 'The Bengal tiger is the national animal of India.',
+            'when did world war 2 end': 'World War II ended in 1945. Germany surrendered in May 1945, and Japan surrendered in September 1945 after atomic bombs were dropped on Hiroshima and Nagasaki.',
+            'when did india gain independence': 'India gained independence from British rule on August 15, 1947.',
+            'who is the father of nation india': 'Mahatma Gandhi is widely regarded as the Father of the Nation in India for his role in the independence movement.',
+            'what is the currency of india': 'The Indian Rupee (INR, ₹) is the official currency of India.',
+            'what is the currency of usa': 'The United States Dollar (USD, $) is the official currency of the United States.',
+            'what is the currency of uk': 'The Pound Sterling (GBP, £) is the official currency of the United Kingdom.',
+            'what is the currency of japan': 'The Japanese Yen (JPY, ¥) is the official currency of Japan.',
+            'who invented airplane': 'The Wright brothers, Orville and Wilbur Wright, successfully flew the first powered airplane in 1903.',
+            'who invented radio': 'Guglielmo Marconi is credited with developing the first successful radio transmission system in the 1890s.',
+            'who invented television': 'Philo Farnsworth and John Logie Baird both made crucial contributions to television technology in the 1920s.',
+            'who invented refrigerator': 'Jacob Perkins built the first practical refrigerator with a vapor compression cycle in 1834.',
+            'what is the great wall of china': 'The Great Wall of China is a series of fortifications built across northern China, stretching over 21,000 km. It was built to protect against invasions.',
+            'what is the taj mahal': 'The Taj Mahal is an ivory-white marble mausoleum in Agra, India, built by Mughal emperor Shah Jahan in memory of his wife Mumtaz Mahal.',
+            'what is the eiffel tower': 'The Eiffel Tower is a wrought-iron lattice tower in Paris, France, built by Gustave Eiffel for the 1889 World\'s Fair. It stands 330 meters tall.',
+            'what is the colosseum': 'The Colosseum is an oval amphitheatre in Rome, Italy, built around 70-80 AD. It could seat 50,000 spectators and was used for gladiatorial contests.',
+            'what is the pyramids of giza': 'The Pyramids of Giza are ancient pyramid complexes in Egypt, built as tombs for pharaohs around 2580-2510 BC. The Great Pyramid is the oldest of the Seven Wonders of the Ancient World.',
+            'what is the bermuda triangle': 'The Bermuda Triangle is a region in the western part of the North Atlantic Ocean where aircraft and ships have mysteriously disappeared.',
+            'what is the nobel prize': 'The Nobel Prize is a set of annual international awards bestowed in several categories by Swedish and Norwegian institutions in recognition of academic, cultural, or scientific advances.',
+            'what is the olympics': 'The Olympic Games are the world\'s foremost sports competition, held every four years with Summer and Winter Games alternating every two years.',
+            'what is fifa world cup': 'The FIFA World Cup is an international soccer competition contested by the men\'s national teams of FIFA member associations, held every four years.',
+            'who is the richest person': 'As of recent data, Elon Musk and Bernard Arnault have traded positions as the world\'s richest person, with net worths fluctuating around $200 billion.',
+            'what is the population of earth': 'The world population is approximately 8 billion people as of 2024.',
+            'what is the population of india': 'India\'s population is over 1.4 billion, making it the most populous country in the world, recently surpassing China.',
+            'what is the population of china': 'China\'s population is approximately 1.4 billion people.',
+            'what is the population of usa': 'The United States has a population of approximately 335 million people.',
+            'what is javascript': 'JavaScript is a programming language that is one of the core technologies of the World Wide Web, alongside HTML and CSS. It enables interactive web pages.',
+            'what is html': 'HTML (HyperText Markup Language) is the standard markup language for documents designed to be displayed in a web browser.',
+            'what is css': 'CSS (Cascading Style Sheets) is a style sheet language used for describing the presentation of a document written in HTML.',
+            'what is python': 'Python is a high-level, interpreted programming language known for its readability and versatility, widely used in web development, data science, AI, and automation.',
+            'what is react': 'React is a free and open-source front-end JavaScript library for building user interfaces based on components, maintained by Meta.',
+            'what is nodejs': 'Node.js is an open-source, cross-platform JavaScript runtime environment that executes JavaScript code outside a web browser.',
+            'what is sql': 'SQL (Structured Query Language) is a domain-specific language used for managing and manipulating relational databases.',
+            'what is git': 'Git is a distributed version control system used to track changes in source code during software development.',
+            'what is github': 'GitHub is a web-based platform for version control and collaboration, allowing developers to host and review code, manage projects, and build software.',
+        };
+
+        function switchMode(mode) {
+            currentMode = mode;
+            const askBtn = document.getElementById('askModeBtn');
+            const addBtn = document.getElementById('addModeBtn');
+            const askCard = document.getElementById('askCard');
+            const addCard = document.getElementById('addCard');
+            const answerCard = document.getElementById('answerCard');
+
+            if (mode === 'ask') {
+                askBtn.classList.add('active');
+                addBtn.classList.remove('active');
+                askCard.classList.remove('hidden');
+                addCard.classList.add('hidden');
+            } else {
+                askBtn.classList.remove('active');
+                addBtn.classList.add('active');
+                askCard.classList.add('hidden');
+                addCard.classList.remove('hidden');
+                answerCard.classList.add('hidden');
+            }
+        }
+
+        function findLocalAnswer(question) {
+            const q = question.toLowerCase().trim();
+            if (knowledgeBase[q]) return knowledgeBase[q];
+            for (const key in knowledgeBase) {
+                if (q.includes(key) || key.includes(q)) {
+                    return knowledgeBase[key];
+                }
+            }
+            const qWords = q.split(/\s+/).filter(w => w.length > 2);
+            let bestMatch = null;
+            let bestScore = 0;
+            for (const key in knowledgeBase) {
+                const keyWords = key.split(/\s+/).filter(w => w.length > 2);
+                const matches = qWords.filter(w => keyWords.includes(w)).length;
+                if (matches > bestScore) {
+                    bestScore = matches;
+                    bestMatch = knowledgeBase[key];
+                }
+            }
+            if (bestScore >= 2) return bestMatch;
+            return null;
+        }
+
+        async function askQuestion() {
+            const qInput = document.getElementById('questionInput');
+            const askBtn = document.getElementById('askBtn');
+            const card = document.getElementById('answerCard');
+            const qText = qInput.value.trim();
+
+            if (!qText) return;
+
+            askBtn.disabled = true;
+            askBtn.innerHTML = '<span class="spinner"></span>Finding answer...';
+            card.classList.add('hidden');
+
+            currentQA.question = qText;
+
+            const localAnswer = findLocalAnswer(qText);
+            if (localAnswer) {
+                currentQA.answer = localAnswer;
+                currentQA.source = 'Knowledge Base';
+                showAnswer();
+                askBtn.disabled = false;
+                askBtn.innerHTML = 'Ask';
+                return;
+            }
+
+            try {
+                const wikiAnswer = await fetchWikipedia(qText);
+                if (wikiAnswer) {
+                    currentQA.answer = wikiAnswer;
+                    currentQA.source = 'Wikipedia';
+                    showAnswer();
+                } else {
+                    currentQA.answer = 'Sorry, I couldn\'t find an answer for that. Try rephrasing or add it manually!';
+                    currentQA.source = '';
+                    showAnswer();
+                }
+            } catch (e) {
+                currentQA.answer = 'Sorry, I couldn\'t find an answer for that. Try rephrasing or add it manually!';
+                currentQA.source = '';
+                showAnswer();
+            }
+
+            askBtn.disabled = false;
+            askBtn.innerHTML = 'Ask';
+        }
+
+        async function fetchWikipedia(query) {
+            const searchUrl = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(query)}&format=json&origin=*`;
+            const searchRes = await fetch(searchUrl);
+            const searchData = await searchRes.json();
+
+            if (!searchData.query.search.length) return null;
+
+            const title = searchData.query.search[0].title;
+            const extractUrl = `https://en.wikipedia.org/w/api.php?action=query&prop=extracts&exintro=true&explaintext=true&titles=${encodeURIComponent(title)}&format=json&origin=*`;
+            const extractRes = await fetch(extractUrl);
+            const extractData = await extractRes.json();
+
+            const pages = extractData.query.pages;
+            const pageId = Object.keys(pages)[0];
+            const extract = pages[pageId].extract;
+
+            if (!extract) return null;
+            return extract.length > 350 ? extract.substring(0, 350) + '...' : extract;
+        }
+
+        function showAnswer() {
+            const card = document.getElementById('answerCard');
+            document.getElementById('displayQuestion').textContent = currentQA.question;
+            document.getElementById('displayAnswer').textContent = currentQA.answer;
+            document.getElementById('answerSource').textContent = currentQA.source ? `Source: ${currentQA.source}` : '';
+            card.classList.remove('hidden');
+        }
+
+        function saveManualItem() {
+            const qInput = document.getElementById('manualQuestion');
+            const aInput = document.getElementById('manualAnswer');
+            const qText = qInput.value.trim();
+            const aText = aInput.value.trim();
+
+            if (!qText || !aText) {
+                alert('Please enter both question and answer.');
+                return;
+            }
+
+            addItemToList(qText, aText);
+
+            qInput.value = '';
+            aInput.value = '';
+        }
+
+        function addToBank() {
+            if (!currentQA.question || !currentQA.answer) return;
+            addItemToList(currentQA.question, currentQA.answer);
+            document.getElementById('answerCard').classList.add('hidden');
+            document.getElementById('questionInput').value = '';
+        }
+
+        function addItemToList(question, answer) {
+            const list = document.getElementById('questionList');
+            const emptyMsg = document.getElementById('emptyMsg');
+            const statsBar = document.getElementById('statsBar');
+            const qCountSpan = document.getElementById('qCount');
+
+            questionCount++;
+
+            const li = document.createElement('li');
+            li.className = 'question-item';
+            li.innerHTML = `
+                <div class="question-text"><strong>Q${questionCount}.</strong> ${escapeHtml(question)}</div>
+                <div class="answer-text"><strong>Ans:</strong> ${escapeHtml(answer)}</div>
+                <div class="item-footer">
+                    <button class="delete-btn" onclick="deleteQuestion(this)">Delete</button>
+                </div>
+            `;
+
+            list.appendChild(li);
+            emptyMsg.style.display = 'none';
+            statsBar.style.display = 'flex';
+            qCountSpan.textContent = questionCount;
+        }
+
+        function deleteQuestion(btn) {
+            const item = btn.closest('.question-item');
+            item.remove();
+            renumberQuestions();
+
+            const list = document.getElementById('questionList');
+            const emptyMsg = document.getElementById('emptyMsg');
+            const statsBar = document.getElementById('statsBar');
+            const qCountSpan = document.getElementById('qCount');
+
+            if (list.children.length === 0) {
+                emptyMsg.style.display = 'block';
+                statsBar.style.display = 'none';
+                questionCount = 0;
+            } else {
+                qCountSpan.textContent = questionCount;
+            }
+        }
+
+        function renumberQuestions() {
+            const items = document.querySelectorAll('.question-item');
+            items.forEach((item, index) => {
+                const qDiv = item.querySelector('.question-text');
+                const text = qDiv.textContent.replace(/^Q\d+\.\s*/, '');
+                qDiv.innerHTML = `<strong>Q${index + 1}.</strong> ${escapeHtml(text)}`;
+            });
+            questionCount = items.length;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        document.getElementById('questionInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') askQuestion();
+        });
+
+        document.getElementById('manualAnswer').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                saveManualItem();
+            }
+        });
+    </script>
+</body>
+</html>
