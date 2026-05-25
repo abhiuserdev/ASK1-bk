@@ -1,6 +1,6 @@
-import { useState, useRef, useCallback } from 'react'
+import { useState, useRef, useCallback, useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { findLocalAnswer, fetchWikipedia } from '../data/knowledgeBase'
+import { api } from '../api/client'
 
 function escapeHtml(text) {
   const div = document.createElement('div')
@@ -17,9 +17,17 @@ function QuestionBank() {
   const [showAnswerCard, setShowAnswerCard] = useState(false)
   const [loading, setLoading] = useState(false)
   const [items, setItems] = useState([])
+  const [itemsLoading, setItemsLoading] = useState(true)
 
   const questionInputRef = useRef(null)
   const manualQuestionRef = useRef(null)
+
+  useEffect(() => {
+    api.getItems()
+      .then(data => setItems(data))
+      .catch(() => setItems([]))
+      .finally(() => setItemsLoading(false))
+  }, [])
 
   const handleAsk = useCallback(async () => {
     const qText = questionInput.trim()
@@ -28,21 +36,9 @@ function QuestionBank() {
     setLoading(true)
     setShowAnswerCard(false)
 
-    const localAnswer = findLocalAnswer(qText)
-    if (localAnswer) {
-      setCurrentQA({ question: qText, answer: localAnswer, source: 'Knowledge Base' })
-      setShowAnswerCard(true)
-      setLoading(false)
-      return
-    }
-
     try {
-      const wikiAnswer = await fetchWikipedia(qText)
-      if (wikiAnswer) {
-        setCurrentQA({ question: qText, answer: wikiAnswer, source: 'Wikipedia' })
-      } else {
-        setCurrentQA({ question: qText, answer: "Sorry, I couldn't find an answer for that. Try rephrasing or add it manually!", source: '' })
-      }
+      const data = await api.ask(qText)
+      setCurrentQA(data)
     } catch (e) {
       setCurrentQA({ question: qText, answer: "Sorry, I couldn't find an answer for that. Try rephrasing or add it manually!", source: '' })
     }
@@ -51,7 +47,7 @@ function QuestionBank() {
     setLoading(false)
   }, [questionInput])
 
-  const handleSaveManual = useCallback(() => {
+  const handleSaveManual = useCallback(async () => {
     const qText = manualQuestion.trim()
     const aText = manualAnswer.trim()
 
@@ -60,20 +56,39 @@ function QuestionBank() {
       return
     }
 
-    setItems(prev => [...prev, { id: Date.now(), question: qText, answer: aText }])
-    setManualQuestion('')
-    setManualAnswer('')
+    try {
+      const newItem = await api.createItem({ question: qText, answer: aText })
+      setItems(prev => [newItem, ...prev])
+      setManualQuestion('')
+      setManualAnswer('')
+    } catch (e) {
+      alert('Failed to save item.')
+    }
   }, [manualQuestion, manualAnswer])
 
-  const handleAddToBank = useCallback(() => {
+  const handleAddToBank = useCallback(async () => {
     if (!currentQA.question || !currentQA.answer) return
-    setItems(prev => [...prev, { id: Date.now(), question: currentQA.question, answer: currentQA.answer }])
-    setShowAnswerCard(false)
-    setQuestionInput('')
+    try {
+      const newItem = await api.createItem({
+        question: currentQA.question,
+        answer: currentQA.answer,
+        source: currentQA.source || undefined,
+      })
+      setItems(prev => [newItem, ...prev])
+      setShowAnswerCard(false)
+      setQuestionInput('')
+    } catch (e) {
+      alert('Failed to add to bank.')
+    }
   }, [currentQA])
 
-  const handleDelete = useCallback((id) => {
-    setItems(prev => prev.filter(item => item.id !== id))
+  const handleDelete = useCallback(async (id) => {
+    try {
+      await api.deleteItem(id)
+      setItems(prev => prev.filter(item => item.id !== id))
+    } catch (e) {
+      alert('Failed to delete item.')
+    }
   }, [])
 
   const handleKeyPressAsk = (e) => {
@@ -169,6 +184,8 @@ function QuestionBank() {
         </div>
       )}
 
+      {itemsLoading && <p className="empty-msg">Loading saved questions...</p>}
+
       <ul className="question-list" id="questionList">
         {items.map((item, index) => (
           <li className="question-item" key={item.id}>
@@ -185,7 +202,7 @@ function QuestionBank() {
         ))}
       </ul>
 
-      {items.length === 0 && (
+      {!itemsLoading && items.length === 0 && (
         <p className="empty-msg" id="emptyMsg">No questions saved yet. Ask something or add a new item!</p>
       )}
     </div>
